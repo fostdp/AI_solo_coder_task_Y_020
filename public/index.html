@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>免疫细胞趋化与吞噬模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .game-area {
+            flex: 1;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        #gameCanvas {
+            border: 3px solid #4a90e2;
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(74, 144, 226, 0.5);
+            background: #0a0a1a;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(26, 26, 46, 0.95);
+            padding: 20px;
+            border-left: 2px solid #4a90e2;
+            overflow-y: auto;
+        }
+
+        .sidebar h1 {
+            font-size: 20px;
+            margin-bottom: 20px;
+            color: #4a90e2;
+            text-align: center;
+            border-bottom: 2px solid #4a90e2;
+            padding-bottom: 10px;
+        }
+
+        .status-panel {
+            background: rgba(74, 144, 226, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 14px;
+        }
+
+        .status-label {
+            color: #aaa;
+        }
+
+        .status-value {
+            font-weight: bold;
+            color: #4a90e2;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #333;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            transition: width 0.3s ease;
+            border-radius: 4px;
+        }
+
+        .progress-fill.health {
+            background: linear-gradient(90deg, #4caf50, #8bc34a);
+        }
+
+        .progress-fill.inflammation {
+            background: linear-gradient(90deg, #ff9800, #f44336);
+        }
+
+        .controls {
+            background: rgba(74, 144, 226, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .controls h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #4a90e2;
+        }
+
+        .controls p {
+            font-size: 12px;
+            color: #aaa;
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+
+        .field-stats {
+            background: rgba(46, 204, 113, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .field-stats h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #2ecc71;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin: 5px 0;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4a90e2, #357abd);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a9ff2, #4588cd);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(74, 144, 226, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #f75c4c, #d0493b);
+        }
+
+        .legend {
+            background: rgba(74, 144, 226, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+        }
+
+        .legend h3 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            color: #4a90e2;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .game-over {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.9);
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            border: 3px solid #4a90e2;
+            display: none;
+            z-index: 100;
+        }
+
+        .game-over h2 {
+            font-size: 32px;
+            margin-bottom: 20px;
+            color: #4a90e2;
+        }
+
+        .game-over p {
+            font-size: 18px;
+            margin: 10px 0;
+            color: #aaa;
+        }
+
+        .game-over .score {
+            font-size: 48px;
+            color: #4caf50;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-area">
+            <canvas id="gameCanvas" width="900" height="600"></canvas>
+            <div class="game-over" id="gameOver">
+                <h2 id="gameOverTitle">游戏结束</h2>
+                <p>最终得分</p>
+                <div class="score" id="finalScore">0</div>
+                <p id="gameOverMessage"></p>
+                <button class="btn btn-primary" onclick="restartGame()">重新开始</button>
+            </div>
+        </div>
+        <div class="sidebar">
+            <h1>🦠 免疫细胞模拟</h1>
+            
+            <div class="status-panel">
+                <div class="status-item">
+                    <span class="status-label">得分</span>
+                    <span class="status-value" id="score">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">吞噬病原体</span>
+                    <span class="status-value" id="pathogensEaten">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">正常细胞健康</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill health" id="healthBar" style="width: 100%"></div>
+                </div>
+                <div class="status-item" style="margin-top: 10px;">
+                    <span class="status-label">炎症水平</span>
+                </div>
+                <div class="progress-bar">
+                    <div class="progress-fill inflammation" id="inflammationBar" style="width: 30%"></div>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">游戏时间</span>
+                    <span class="status-value" id="gameTime">0s</span>
+                </div>
+            </div>
+
+            <div class="controls">
+                <h3>🎮 操作说明</h3>
+                <p>• 使用 <strong>WASD</strong> 或 <strong>方向键</strong> 移动中性粒细胞</p>
+                <p>• 沿趋化因子浓度梯度（红色区域）迁移</p>
+                <p>• 穿过血管壁到达感染灶</p>
+                <p>• 吞噬病原体获得分数</p>
+                <p>• 避免过度损伤正常细胞</p>
+            </div>
+
+            <div class="field-stats">
+                <h3>📊 扩散场统计</h3>
+                <div class="status-item">
+                    <span class="status-label">场更新次数</span>
+                    <span class="status-value" id="fieldUpdates">0</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">平均浓度</span>
+                    <span class="status-value" id="fieldAvg">0%</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">渲染帧率</span>
+                    <span class="status-value" id="currentFps">0</span>
+                </div>
+            </div>
+
+            <div class="field-stats" style="background: rgba(74, 144, 226, 0.1);">
+                <h3>🚀 速度控制</h3>
+                <div class="status-item">
+                    <span class="status-label">当前速度</span>
+                    <span class="status-value" id="currentSpeed">0.00</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">目标速度</span>
+                    <span class="status-value" id="targetSpeed">0.00</span>
+                </div>
+                <div class="status-item">
+                    <span class="status-label">速度比率</span>
+                    <span class="status-value" id="speedRatio">0%</span>
+                </div>
+            </div>
+
+            <button class="btn btn-primary" onclick="restartGame()">🔄 重新开始</button>
+            <button class="btn btn-danger" onclick="saveRecord()">💾 保存记录</button>
+
+            <div class="legend">
+                <h3>📖 图例</h3>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #4a90e2;"></div>
+                    <span>中性粒细胞（你）</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #e74c3c;"></div>
+                    <span>病原体</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #2ecc71;"></div>
+                    <span>正常细胞</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: rgba(255, 100, 100, 0.5);"></div>
+                    <span>趋化因子梯度</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: #8b4513;"></div>
+                    <span>血管壁</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="inflammation-field.js"></script>
+    <script src="velocity-controller.js"></script>
+    <script src="game.js"></script>
+</body>
+</html>
